@@ -56,13 +56,76 @@ print("Standard deviation of residual:", np.std(residual))
 # ---------------------------------------------------------------- Homework
 
 # H1. Write detrend(t, x) and test it on hand-worked examples.
+def detrend(t, x):
+    t = np.array(t)
+    x = np.array(x)
+    slope, intercept = np.polyfit(t, x, 1)
+    residual = x - (slope * t + intercept)
+    return slope, intercept, residual
 
+slope, intercept, residual = detrend(np.array([0, 1, 2]), np.array([1, 3, 5]))
+assert np.isclose(slope, 2.0)
+assert np.isclose(intercept, 1.0)
+assert np.all(np.abs(residual) < 1e-9)
+
+slope, intercept, residual = detrend(np.array([0, 1, 2]), np.array([1, 4, 5]))
+assert np.abs(np.std(residual) - 0.4714) < 0.0001
 
 # H2. Detrend the North component with your function. Save results/north_residual.png.
+north = north_mm[mask]
+slope_n, intercept_n, residual_n = detrend(t, north)
 
+print("North slope:", slope_n)
+print("North raw std:", np.std(north))
+print("North detrended std:", np.std(residual_n))
+
+plt.plot(t, residual_n, ".", markersize=2)
+plt.xlabel("years")
+plt.ylabel("north residual")
+plt.title("North residual over the years")
+plt.axhline(0, color="black")
+plt.savefig("results/north_residual.png")
+plt.close()
 
 # H3. Divide the Lab 07 offsets by your standard deviations.
-
+print("East ratio:", 37.706 / np.std(residual))
+print("North ratio:", 10.535 / np.std(residual_n))
 
 # H4. Read data/CRBT.NA.tenv3 and keep the days from 2005.0 onward. Detrend east and north
 #     with your function. Plot both residuals. Save results/crbt_residual.png.
+data_c = np.loadtxt("data/CRBT.NA.tenv3", usecols=(2, 8, 10), skiprows=1)
+print("CRBT shape:", data_c.shape)
+
+year_c = data_c[:, 0]
+east_c_mm = data_c[:, 1] * 1000
+north_c_mm = data_c[:, 2] * 1000
+
+after = year_c >= 2005.0
+print("Days after 2005:", after.sum())
+
+tc = year_c[after]
+east_c = east_c_mm[after]
+north_c = north_c_mm[after]
+print("First and last tc:", tc[0], tc[-1])
+
+slope_ce, intercept_ce, res_ce = detrend(tc, east_c)
+slope_cn, intercept_cn, res_cn = detrend(tc, north_c)
+
+print("CRBT East:", slope_ce, np.std(east_c), np.std(res_ce))
+print("CRBT North:", slope_cn, np.std(north_c), np.std(res_cn))
+
+plt.plot(tc, res_ce, ".", markersize=2, label="east")
+plt.plot(tc, res_cn, ".", markersize=2, label="north")
+plt.axhline(0, color="black")
+plt.xlabel("years")
+plt.ylabel("residual (mm)")
+plt.title("CRBT residuals after 2005")
+plt.legend()
+plt.savefig("results/crbt_residual.png")
+plt.close()
+
+assert np.abs(slope_ce - (-26.878)) < 0.01
+assert np.abs(slope_cn - 34.763) < 0.01
+assert np.abs(np.std(res_ce) - 2.486) < 0.01
+assert np.abs(np.std(res_cn) - 2.842) < 0.01
+print("CRBT checks passed.")
